@@ -70,9 +70,11 @@ The `cond && (x = …)` expressions in `setPosition()`, `pan()`, `adjustPosition
 
 ## Lower priority — polish & DX
 
-### 12. JSDoc or TypeScript definitions — JSDoc DONE
+### 12. JSDoc or TypeScript definitions — DONE
 
-The options, the position object, the event callbacks and every public method documented in the README now have JSDoc in `src/core/domPanZoom.js`. A shipped `.d.ts` is still open; it could be generated from the JSDoc with `tsc --allowJs --declaration --emitDeclarationOnly`.
+The options, the position object, the event callbacks and every public method documented in the README have JSDoc in `src/core/domPanZoom.js`. `npm run build` now also generates `dist/index.d.ts` from that JSDoc (`tsc -p .`, TypeScript 5.9) and copies the hand-written `src/index.d.cts` for the CommonJS build, which uses `export =` because `dist/index.cjs` sets `module.exports` to the class. `package.json` points the `types` conditions at both. Internal helpers and state are marked `@private`, so they show up as `private` members without types. `npm run test:types` type-checks an ESM and a CommonJS consumer (`test/types/`) against the built declarations, and `prepublishOnly` runs it.
+
+TypeScript 7 was tried first and dropped: its JS declaration emit produced an invalid type for the `@this` callback and left `@private` fields as untyped public members.
 
 ### 13. Class naming — DONE (documented)
 
@@ -110,7 +112,8 @@ The class stays `domPanZoom` because it is the package's public name and the UMD
 6. `AbortController` refactor (#5) — DONE
 7. Guard against double `init()` (#6) — DONE
 8. `preferPageScroll` removal (#11), class naming note (#13), callback `call()` (#15) — DONE
-9. Remaining: options-object signatures (#7), shipped `.d.ts` (#12), transform string (#14)
+9. Shipped `.d.ts` (#12) — DONE
+10. Remaining: options-object signatures (#7), transform string (#14)
 
 ---
 
