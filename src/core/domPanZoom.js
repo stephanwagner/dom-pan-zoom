@@ -883,8 +883,10 @@ export default class domPanZoom {
   }
 
   /**
-   * Sanitize zoom value
+   * Resolve 'cover' / 'contain' and clamp to the zoom limits
    * @private
+   * @param {DomPanZoomZoom} zoom
+   * @returns {number}
    */
   sanitizeZoom(zoom) {
     // Get values for 'cover' and 'contain'
@@ -1022,14 +1024,14 @@ export default class domPanZoom {
    */
   zoomTo(zoom, instant) {
     // Sanitize zoom
-    zoom = this.sanitizeZoom(zoom);
+    const nextZoom = this.sanitizeZoom(zoom);
 
     // Get offset to center, then adjust
     const offsetToCenter = this.getEventOffsetToCenter();
-    this.adjustPositionByZoom(zoom, offsetToCenter.x, offsetToCenter.y);
+    this.adjustPositionByZoom(nextZoom, offsetToCenter.x, offsetToCenter.y);
 
     // Set new zoom
-    this.zoom = zoom;
+    this.zoom = nextZoom;
     this.setPosition(instant);
 
     // Trigger event
@@ -1047,7 +1049,7 @@ export default class domPanZoom {
    * @returns {this}
    */
   zoomToAt(zoom, point, instant) {
-    zoom = this.sanitizeZoom(zoom);
+    const nextZoom = this.sanitizeZoom(zoom);
 
     const container = this.getContainer();
     const contentX = point.percent
@@ -1061,8 +1063,8 @@ export default class domPanZoom {
       contentX,
       contentY
     );
-    this.adjustPositionByZoom(zoom, offsetToCenter.x, offsetToCenter.y);
-    this.zoom = zoom;
+    this.adjustPositionByZoom(nextZoom, offsetToCenter.x, offsetToCenter.y);
+    this.zoom = nextZoom;
     this.setPosition(instant);
 
     this.fireEvent('onZoom', this.getPosition());
@@ -1315,6 +1317,7 @@ export default class domPanZoom {
   /**
    * Get the wrapper element
    * @private
+   * @returns {HTMLElement | SVGElement}
    */
   getWrapper() {
     // Return element if it is cached
@@ -1339,9 +1342,16 @@ export default class domPanZoom {
       this.options.wrapperElement &&
       this.options.wrapperElement instanceof Element
     ) {
-      /** @private */
-      this.wrapperElement = this.options.wrapperElement;
-      return this.options.wrapperElement;
+      // The library only uses APIs that HTML and SVG elements share (style,
+      // clientWidth / clientHeight), see getContainerLayoutOffset()
+      /**
+       * @private
+       * @type {HTMLElement | SVGElement}
+       */
+      this.wrapperElement = /** @type {HTMLElement | SVGElement} */ (
+        this.options.wrapperElement
+      );
+      return this.wrapperElement;
     }
 
     throw new Error(
@@ -1352,6 +1362,7 @@ export default class domPanZoom {
   /**
    * Get the container element
    * @private
+   * @returns {HTMLElement | SVGElement}
    */
   getContainer() {
     // Return element if it is cached
@@ -1376,9 +1387,16 @@ export default class domPanZoom {
       this.options.panZoomElement &&
       this.options.panZoomElement instanceof Element
     ) {
-      /** @private */
-      this.containerElement = this.options.panZoomElement;
-      return this.options.panZoomElement;
+      // The library only uses APIs that HTML and SVG elements share (style,
+      // clientWidth / clientHeight), see getContainerLayoutOffset()
+      /**
+       * @private
+       * @type {HTMLElement | SVGElement}
+       */
+      this.containerElement = /** @type {HTMLElement | SVGElement} */ (
+        this.options.panZoomElement
+      );
+      return this.containerElement;
     }
 
     throw new Error(

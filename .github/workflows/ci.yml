@@ -21,7 +21,8 @@ jobs:
 
       - run: npm ci
 
-      # Rollup bundles and tsc generates the declarations; fails on build errors
+      # Rollup bundles; tsc type-checks the source (checkJs) and generates the
+      # declarations, so a type error fails the job
       - run: npm run build
 
       - run: npm test

@@ -1,9 +1,11 @@
 {
-  // Generates the TypeScript declarations in dist/ from the JSDoc in src/.
+  // Generates the TypeScript declarations in dist/ from the JSDoc in src/ and
+  // type-checks the source (checkJs), so `npm run build` fails on type errors.
   // The JavaScript itself is built by Rollup, so only declarations are emitted.
   "include": ["src/**/*.js"],
   "compilerOptions": {
     "allowJs": true,
+    "checkJs": true,
     "declaration": true,
     "emitDeclarationOnly": true,
     "outDir": "dist",
@@ -12,6 +14,7 @@
     "moduleResolution": "bundler",
     "lib": ["es2022", "dom"],
     "types": [],
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noEmitOnError": true
   }
 }
