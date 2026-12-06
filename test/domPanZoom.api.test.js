@@ -229,6 +229,12 @@ describe('domPanZoom API', () => {
   });
 
   describe('constructor validation', () => {
+    it('throws when called without options', () => {
+      expect(() => new domPanZoom()).toThrow(
+        'The option wrapperElement is required.'
+      );
+    });
+
     it('throws when wrapperElement is missing', () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 

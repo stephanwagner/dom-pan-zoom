@@ -114,7 +114,7 @@ export default class domPanZoom {
    * @throws {Error} When `wrapperElement` or `panZoomElement` is missing, is
    *   not an Element, or is a selector that matches nothing.
    */
-  constructor(options = {}) {
+  constructor(options) {
     const defaultOptions = {
       // The wrapper and container element
       // You can use an element object or a selector string

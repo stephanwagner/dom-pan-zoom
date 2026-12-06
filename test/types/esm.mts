@@ -50,6 +50,9 @@ const bounds: DomPanZoomPanBounds | null = instance.getPanBounds();
 const xy: number = instance.x + instance.y + instance.zoom;
 instance.options.minZoom = 0.5;
 
+// @ts-expect-error options are required
+new domPanZoom();
+
 // @ts-expect-error wrapperElement and panZoomElement are required
 const missing: DomPanZoomOptions = {};
 
