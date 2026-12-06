@@ -9,7 +9,8 @@ const files = [
   'dist/index.cjs',
   'dist/dom-pan-zoom.umd.js',
   'dist/index.d.ts',
-  'dist/index.d.cts'
+  'dist/index.d.cts',
+  'dist/core/domPanZoom.d.cts'
 ];
 
 files.forEach(file => {

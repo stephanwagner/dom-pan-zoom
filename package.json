@@ -15,7 +15,7 @@
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/index.d.cts",
   "exports": {
     ".": {
       "import": {
@@ -26,7 +26,10 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       },
-      "default": "./dist/index.js"
+      "default": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
   "files": [
@@ -34,7 +37,7 @@
   ],
   "scripts": {
     "build": "rollup -c && npm run build:types",
-    "build:types": "tsc -p . && node -e \"require('fs').copyFileSync('src/index.d.cts', 'dist/index.d.cts')\"",
+    "build:types": "tsc -p . && node scripts/build-cjs-types.js",
     "watch": "rollup -c -w",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -1,7 +1,7 @@
 {
   // Generates the TypeScript declarations in dist/ from the JSDoc in src/.
   // The JavaScript itself is built by Rollup, so only declarations are emitted.
-  "include": ["src"],
+  "include": ["src/**/*.js"],
   "compilerOptions": {
     "allowJs": true,
     "declaration": true,
