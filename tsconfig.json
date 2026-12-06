@@ -1,0 +1,17 @@
+{
+  // Generates the TypeScript declarations in dist/ from the JSDoc in src/.
+  // The JavaScript itself is built by Rollup, so only declarations are emitted.
+  "include": ["src"],
+  "compilerOptions": {
+    "allowJs": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom"],
+    "types": [],
+    "skipLibCheck": true
+  }
+}

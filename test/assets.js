@@ -7,7 +7,9 @@ const reset = '\x1b[0m';
 const files = [
   'dist/index.js',
   'dist/index.cjs',
-  'dist/dom-pan-zoom.umd.js'
+  'dist/dom-pan-zoom.umd.js',
+  'dist/index.d.ts',
+  'dist/index.d.cts'
 ];
 
 files.forEach(file => {

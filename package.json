@@ -15,10 +15,17 @@
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      },
       "default": "./dist/index.js"
     }
   },
@@ -26,7 +33,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "rollup -c",
+    "build": "rollup -c && npm run build:types",
+    "build:types": "tsc -p . && node -e \"require('fs').copyFileSync('src/index.d.cts', 'dist/index.d.cts')\"",
     "watch": "rollup -c -w",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -37,6 +45,7 @@
     "@rollup/plugin-terser": "^0.4.4",
     "happy-dom": "^20.10.6",
     "rollup": "^4.54.0",
+    "typescript": "~5.9.3",
     "vitest": "^4.1.9"
   }
 }
