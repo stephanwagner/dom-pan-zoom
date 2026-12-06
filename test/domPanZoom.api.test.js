@@ -210,6 +210,49 @@ describe('domPanZoom API', () => {
     expect(after.translateY).not.toBe(before.translateY);
   });
 
+  it('zoomToAt works with an SVG panZoom element, which has no offsetLeft', () => {
+    // HTML reference: panZoom element at 30 / 20 inside the wrapper
+    const html = setup({ initialZoom: 1 });
+    Object.defineProperty(html.content, 'offsetLeft', { value: 30 });
+    Object.defineProperty(html.content, 'offsetTop', { value: 20 });
+    html.instance.zoomToAt(2, { x: 100, y: 50 }, true);
+
+    const wrapper = document.createElement('div');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    setLayoutSize(wrapper, 800, 400);
+    setLayoutSize(svg, 800, 400);
+    wrapper.getBoundingClientRect = () => new DOMRect(100, 50, 800, 400);
+    // Only the untransformed rect is at 30 / 20; the transform must be off
+    // while measuring
+    svg.getBoundingClientRect = () =>
+      svg.style.transform === 'none'
+        ? new DOMRect(130, 70, 800, 400)
+        : new DOMRect(999, 999, 800, 400);
+    wrapper.appendChild(svg);
+    document.body.appendChild(wrapper);
+
+    const instance = new domPanZoom({
+      wrapperElement: wrapper,
+      panZoomElement: svg,
+      bounds: false,
+      initialZoom: 1,
+      transitionSpeed: 0
+    });
+    fixtures.push({
+      destroy() {
+        instance.destroy();
+        wrapper.remove();
+      }
+    });
+
+    svg.style.transition = 'transform 400ms';
+    instance.zoomToAt(2, { x: 100, y: 50 }, true);
+
+    expect(instance.getPosition()).toEqual(html.instance.getPosition());
+    expect(Number.isFinite(instance.x)).toBe(true);
+    expect(getTransform(svg)).toEqual(getTransform(html.content));
+  });
+
   it('zoomToAt accepts percent coordinates', () => {
     const { instance } = setup({ initialZoom: 1 });
 

@@ -744,8 +744,9 @@ export default class domPanZoom {
     const centerX = diffX * 0.5;
     const centerY = diffY * 0.5;
 
-    const pointInWrapperX = container.offsetLeft + contentX;
-    const pointInWrapperY = container.offsetTop + contentY;
+    const layoutOffset = this.getContainerLayoutOffset();
+    const pointInWrapperX = layoutOffset.x + contentX;
+    const pointInWrapperY = layoutOffset.y + contentY;
 
     const offsetToCenter = {
       x: (wrapper.clientWidth / 2 - pointInWrapperX) * -1,
@@ -758,6 +759,49 @@ export default class domPanZoom {
     return {
       x: offsetX,
       y: offsetY
+    };
+  }
+
+  /**
+   * Untransformed position of the panZoom element in the wrapper, like
+   * offsetLeft / offsetTop. SVG elements have no offsets, so they are
+   * measured with the transform briefly removed.
+   * @private
+   * @returns {{ x: number, y: number }}
+   */
+  getContainerLayoutOffset() {
+    const container = this.getContainer();
+    if (container instanceof HTMLElement) {
+      return { x: container.offsetLeft, y: container.offsetTop };
+    }
+
+    const wrapper = this.getWrapper();
+    const { transform, transition } = container.style;
+
+    // Without a transition, removing and restoring the transform is not
+    // animated
+    container.style.transition = 'none';
+    container.style.transform = 'none';
+    const containerRect = container.getBoundingClientRect();
+    const wrapperRect = wrapper.getBoundingClientRect();
+    container.style.transform = transform;
+
+    // Apply the restored transform before the transition comes back, so it
+    // does not animate from 'none'
+    container.getBoundingClientRect();
+    container.style.transition = transition;
+
+    return {
+      x:
+        containerRect.left -
+        wrapperRect.left -
+        wrapper.clientLeft +
+        wrapper.scrollLeft,
+      y:
+        containerRect.top -
+        wrapperRect.top -
+        wrapper.clientTop +
+        wrapper.scrollTop
     };
   }
 
