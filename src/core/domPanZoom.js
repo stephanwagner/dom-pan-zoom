@@ -29,11 +29,29 @@ import {
  */
 
 /**
- * Event callback. Called with `this` set to the domPanZoom instance.
- * @callback DomPanZoomEventCallback
- * @this {domPanZoom}
- * @param {DomPanZoomPosition} position Position after the change.
- * @returns {void}
+ * Event callback. Called with `this` set to the domPanZoom instance and the
+ * position after the change.
+ * @typedef {(this: domPanZoom, position: DomPanZoomPosition) => void} DomPanZoomEventCallback
+ */
+
+/**
+ * Overrides for {@link domPanZoom#reset}.
+ * @typedef {object} DomPanZoomResetOptions
+ * @property {DomPanZoomZoom} [zoom] Zoom to reset to.
+ * @property {number} [panX] Horizontal pan in percent. Turns off centering.
+ * @property {number} [panY] Vertical pan in percent. Turns off centering.
+ * @property {boolean} [center] Center the content. Takes precedence over
+ *   `panX` and `panY`.
+ * @property {boolean} [instant=false] Skip the transition.
+ */
+
+/**
+ * Point in the unzoomed panZoom element, see {@link domPanZoom#zoomToAt}.
+ * @typedef {object} DomPanZoomPoint
+ * @property {number} x Horizontal coordinate, in pixels or percent.
+ * @property {number} y Vertical coordinate, in pixels or percent.
+ * @property {boolean} [percent=false] Read `x` and `y` as percent of the
+ *   panZoom element's size.
  */
 
 /**
@@ -161,9 +179,17 @@ export default class domPanZoom {
       onPan: null
     };
 
+    /**
+     * The options passed to the constructor, merged with the defaults. Can be
+     * changed at runtime; see the README for which changes need `resize()`.
+     * @type {DomPanZoomOptions}
+     */
     this.options = Object.assign({}, defaultOptions, options);
 
-    // Minimum zoom required by bounds, computed in adjustMinZoomForBounds()
+    /**
+     * Minimum zoom required by bounds, computed in adjustMinZoomForBounds()
+     * @private
+     */
     this.boundsMinZoom = 0;
 
     this.init();
@@ -190,24 +216,42 @@ export default class domPanZoom {
     wrapper.style.overflow = 'hidden';
 
     // Cache
+    /** @private */
     this.evCache = [];
+    /** @private */
     this.pinchDiffCache = 0;
+    /** @private */
     this.pinchMoveCache = null;
+    /** @private */
     this.previousEvent = null;
+    /** @private */
     this.blockPan = false;
 
     // Attach events
     this.attachEvents();
+    /** @private */
     this._initialized = true;
 
     // Compute the minimum zoom required by bounds
     this.adjustMinZoomForBounds();
 
-    // Set initial zoom
+    /**
+     * Current zoom level. Prefer {@link domPanZoom#getZoom} for reading and
+     * the zoom methods for changing it.
+     * @type {number}
+     */
     this.zoom = this.sanitizeZoom(this.options.initialZoom);
 
-    // Set initial pan
+    /**
+     * Horizontal translation in pixels, as in the `transform` matrix.
+     * @type {number}
+     */
     this.x = this.options.initialPanX;
+
+    /**
+     * Vertical translation in pixels, as in the `transform` matrix.
+     * @type {number}
+     */
     this.y = this.options.initialPanY;
 
     // Set position
@@ -223,7 +267,10 @@ export default class domPanZoom {
     return this;
   }
 
-  // Update the wrapper cursor based on panEnabled
+  /**
+   * Update the wrapper cursor based on panEnabled
+   * @private
+   */
   updateInteractionCursor() {
     const wrapper = this.getWrapper();
     if (!wrapper) {
@@ -233,7 +280,10 @@ export default class domPanZoom {
     wrapper.style.cursor = this.options.panEnabled ? 'grab' : '';
   }
 
-  // Check whether wheel zoom is allowed for the current event
+  /**
+   * Check whether wheel zoom is allowed for the current event
+   * @private
+   */
   isMouseWheelZoomAllowed(ev) {
     const requirement = this.options.mouseWheelRequiresKey;
     if (!requirement) {
@@ -245,15 +295,21 @@ export default class domPanZoom {
     return ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey;
   }
 
-  // Fire an event from the options
+  /**
+   * Fire an event from the options
+   * @private
+   */
   fireEvent(event, pass) {
     if (this.options[event]) {
       this.options[event].call(this, pass);
     }
   }
 
-  // Recalculate the minimum zoom required by bounds, leaving this.options
-  // untouched (getMinZoom combines both)
+  /**
+   * Recalculate the minimum zoom required by bounds, leaving this.options
+   * untouched (getMinZoom combines both)
+   * @private
+   */
   adjustMinZoomForBounds() {
     this.boundsMinZoom = 0;
 
@@ -279,13 +335,19 @@ export default class domPanZoom {
     }
   }
 
-  // Unscaled wrapper size in pixels
+  /**
+   * Unscaled wrapper size in pixels
+   * @private
+   */
   getWrapperSize() {
     const wrapper = this.getWrapper();
     return { width: wrapper.clientWidth, height: wrapper.clientHeight };
   }
 
-  // Unscaled panZoom element size in pixels
+  /**
+   * Unscaled panZoom element size in pixels
+   * @private
+   */
   getContainerSize() {
     const container = this.getContainer();
     return { width: container.clientWidth, height: container.clientHeight };
@@ -305,9 +367,13 @@ export default class domPanZoom {
     return this;
   }
 
-  // Attach events
+  /**
+   * Attach events
+   * @private
+   */
   attachEvents() {
     // Aborting this signal in destroy() removes every listener below
+    /** @private */
     this._abort = new AbortController();
     const { signal } = this._abort;
 
@@ -347,6 +413,7 @@ export default class domPanZoom {
         return;
       }
 
+      /** @private */
       this._documentPanListening = true;
       document.addEventListener('mousemove', setPositionEvent, {
         passive: true,
@@ -479,8 +546,11 @@ export default class domPanZoom {
     // Pinch events
     const pointerDownEvent = (ev) => {
       this.evCache.push(ev);
+      /** @private */
       this.zoomCache = this.zoom;
+      /** @private */
       this.xCache = this.x;
+      /** @private */
       this.yCache = this.y;
 
       if (this.evCache.length === 2) {
@@ -489,6 +559,7 @@ export default class domPanZoom {
           this.evCache[0],
           this.evCache[1]
         );
+        /** @private */
         this.touchEventsCenterCache = this.getTouchEventsCenter(
           this.evCache[0],
           this.evCache[1]
@@ -606,7 +677,10 @@ export default class domPanZoom {
     return this;
   }
 
-  // https://stackoverflow.com/questions/8389156/what-substitute-should-we-use-for-layerx-layery-since-they-are-deprecated-in-web
+  /**
+   * https://stackoverflow.com/questions/8389156/what-substitute-should-we-use-for-layerx-layery-since-they-are-deprecated-in-web
+   * @private
+   */
   getEventOffsetToParent(ev) {
     let el = ev.target;
     let x = 0;
@@ -624,7 +698,10 @@ export default class domPanZoom {
     return { x: x, y: y };
   }
 
-  // Get the event offset to the center
+  /**
+   * Get the event offset to the center
+   * @private
+   */
   getEventOffsetToCenter(ev) {
     const wrapper = this.getWrapper();
     const container = this.getContainer();
@@ -655,7 +732,10 @@ export default class domPanZoom {
     };
   }
 
-  // Get the offset for zooming while keeping a content point fixed on screen
+  /**
+   * Get the offset for zooming while keeping a content point fixed on screen
+   * @private
+   */
   getContentPointOffsetToCenter(contentX, contentY) {
     const wrapper = this.getWrapper();
     const container = this.getContainer();
@@ -681,12 +761,18 @@ export default class domPanZoom {
     };
   }
 
-  // Get the distance between two touch events
+  /**
+   * Get the distance between two touch events
+   * @private
+   */
   getTouchEventsDistance(ev1, ev2) {
     return Math.abs(Math.hypot(ev1.pageX - ev2.pageX, ev1.pageY - ev2.pageY));
   }
 
-  // Get the center point between two touch events
+  /**
+   * Get the center point between two touch events
+   * @private
+   */
   getTouchEventsCenter(ev1, ev2) {
     return {
       pageX: (ev1.pageX + ev2.pageX) / 2,
@@ -708,7 +794,10 @@ export default class domPanZoom {
     };
   }
 
-  // Initialize
+  /**
+   * Clamp to bounds and apply the current zoom and translation
+   * @private
+   */
   setPosition(instant) {
     this.transition(!instant);
 
@@ -749,7 +838,10 @@ export default class domPanZoom {
     return this;
   }
 
-  // Sanitize zoom value
+  /**
+   * Sanitize zoom value
+   * @private
+   */
   sanitizeZoom(zoom) {
     // Get values for 'cover' and 'contain'
     if (zoom === 'cover' || zoom === 'contain') {
@@ -833,14 +925,8 @@ export default class domPanZoom {
 
   /**
    * Reset to the initial zoom and pan from the options.
-   * @param {boolean | object} [arg] `true` to reset instantly, or an object
-   *   that overrides the initial values.
-   * @param {DomPanZoomZoom} [arg.zoom] Zoom to reset to.
-   * @param {number} [arg.panX] Horizontal pan in percent. Turns off centering.
-   * @param {number} [arg.panY] Vertical pan in percent. Turns off centering.
-   * @param {boolean} [arg.center] Center the content. Takes precedence over
-   *   `panX` and `panY`.
-   * @param {boolean} [arg.instant=false] Skip the transition.
+   * @param {boolean | DomPanZoomResetOptions} [arg] `true` to reset
+   *   instantly, or an object that overrides the initial values.
    * @returns {this}
    */
   reset(arg) {
@@ -912,11 +998,7 @@ export default class domPanZoom {
   /**
    * Zoom to a level while keeping a point of the content fixed on screen.
    * @param {DomPanZoomZoom} zoom Target zoom, clamped to the zoom limits.
-   * @param {object} point Point in the unzoomed panZoom element.
-   * @param {number} point.x Horizontal coordinate, in pixels or percent.
-   * @param {number} point.y Vertical coordinate, in pixels or percent.
-   * @param {boolean} [point.percent=false] Read `x` and `y` as percent of the
-   *   panZoom element's size.
+   * @param {DomPanZoomPoint} point Point in the unzoomed panZoom element.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -965,7 +1047,10 @@ export default class domPanZoom {
     return this.zoomInOut(step, instant, 'out');
   }
 
-  // Zoom in or out
+  /**
+   * Zoom in or out
+   * @private
+   */
   zoomInOut(step, instant, direction) {
     // Step is an optional attribute
     if (step === true || step === false) {
@@ -986,7 +1071,10 @@ export default class domPanZoom {
     return this.zoomTo(nextZoom, instant);
   }
 
-  // Adjust position when zooming
+  /**
+   * Adjust position when zooming
+   * @private
+   */
   adjustPositionByZoom(zoom, x, y) {
     const currentZoom = this.zoom;
     const zoomGrowth = (zoom - currentZoom) / currentZoom;
@@ -1145,6 +1233,10 @@ export default class domPanZoom {
     return this.pan(step, instant, 'down');
   }
 
+  /**
+   * Pan in a direction, used by panLeft / panRight / panUp / panDown
+   * @private
+   */
   pan(step, instant, direction) {
     if (step === true || step === false) {
       instant = step;
@@ -1176,7 +1268,10 @@ export default class domPanZoom {
     return this;
   }
 
-  // Get the wrapper element
+  /**
+   * Get the wrapper element
+   * @private
+   */
   getWrapper() {
     // Return element if it is cached
     if (this.wrapperElement) {
@@ -1200,6 +1295,7 @@ export default class domPanZoom {
       this.options.wrapperElement &&
       this.options.wrapperElement instanceof Element
     ) {
+      /** @private */
       this.wrapperElement = this.options.wrapperElement;
       return this.options.wrapperElement;
     }
@@ -1209,7 +1305,10 @@ export default class domPanZoom {
     );
   }
 
-  // Get the container element
+  /**
+   * Get the container element
+   * @private
+   */
   getContainer() {
     // Return element if it is cached
     if (this.containerElement) {
@@ -1233,6 +1332,7 @@ export default class domPanZoom {
       this.options.panZoomElement &&
       this.options.panZoomElement instanceof Element
     ) {
+      /** @private */
       this.containerElement = this.options.panZoomElement;
       return this.options.panZoomElement;
     }
@@ -1242,7 +1342,10 @@ export default class domPanZoom {
     );
   }
 
-  // Enable or disable transitions
+  /**
+   * Enable or disable transitions
+   * @private
+   */
   transition(enabled) {
     this.getContainer().style.transition = enabled
       ? 'transform ' + this.options.transitionSpeed + 'ms'
