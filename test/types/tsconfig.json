@@ -1,0 +1,15 @@
+{
+  // Type-checks consumer code against the built declarations in dist/.
+  // "dom-pan-zoom" resolves through the package's own "exports" map, so this
+  // covers the same entry points a consumer gets. Run `npm run build` first.
+  "include": ["*.mts", "*.cts"],
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "types": []
+  }
+}

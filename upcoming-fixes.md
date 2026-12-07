@@ -70,9 +70,13 @@ The `cond && (x = …)` expressions in `setPosition()`, `pan()`, `adjustPosition
 
 ## Lower priority — polish & DX
 
-### 12. JSDoc or TypeScript definitions — JSDoc DONE
+### 12. JSDoc or TypeScript definitions — DONE
 
-The options, the position object, the event callbacks and every public method documented in the README now have JSDoc in `src/core/domPanZoom.js`. A shipped `.d.ts` is still open; it could be generated from the JSDoc with `tsc --allowJs --declaration --emitDeclarationOnly`.
+The options, the position object, the event callbacks and every public method documented in the README have JSDoc in `src/core/domPanZoom.js`. `npm run build` now also generates `dist/index.d.ts` from that JSDoc (`tsc -p .`, TypeScript 5.9). `scripts/build-cjs-types.js` adds the CommonJS entry: the hand-written `src/index.d.cts` (`export =`, because `dist/index.cjs` sets `module.exports` to the class) plus a `.d.cts` copy of the class declarations, so the CommonJS types never import the ESM ones (that would need a `resolution-mode` attribute, TypeScript 5.3+). `package.json` points the `types` conditions and the top-level `types` field (node10) at the matching files. Checked with `@arethetypeswrong/cli` and with TypeScript 4.7, 5.0, 5.2 and 5.9. Internal helpers and state are marked `@private`, so they show up as `private` members without types. `npm run test:types` type-checks an ESM and a CommonJS consumer (`test/types/`) against the built declarations, and `prepublishOnly` runs it.
+
+`tsconfig.json` also enables `checkJs`, so `npm run build` (and CI, see `.github/workflows/ci.yml`) fails when the source does not type-check. Turning it on found a real bug: `zoomToAt()` read `offsetLeft` / `offsetTop`, which SVG panZoom elements lack, so svgMap's `<svg>` got `NaN` positions. `strict` is still off: it reports about 120 more errors, mostly missing JSDoc parameter types and possibly-undefined fields.
+
+TypeScript 7 was tried first and dropped: its JS declaration emit produced an invalid type for the `@this` callback and left `@private` fields as untyped public members.
 
 ### 13. Class naming — DONE (documented)
 
@@ -110,7 +114,8 @@ The class stays `domPanZoom` because it is the package's public name and the UMD
 6. `AbortController` refactor (#5) — DONE
 7. Guard against double `init()` (#6) — DONE
 8. `preferPageScroll` removal (#11), class naming note (#13), callback `call()` (#15) — DONE
-9. Remaining: options-object signatures (#7), shipped `.d.ts` (#12), transform string (#14)
+9. Shipped `.d.ts` (#12) — DONE
+10. Remaining: options-object signatures (#7), transform string (#14)
 
 ---
 

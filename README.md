@@ -22,6 +22,17 @@ npm install dom-pan-zoom --save
 import domPanZoom from 'dom-pan-zoom';
 ```
 
+### TypeScript
+
+The package ships its own type declarations, so no `@types` package is needed. The option, position and callback types can be imported alongside the class:
+
+```typescript
+import domPanZoom from 'dom-pan-zoom';
+import type { DomPanZoomOptions, DomPanZoomPosition } from 'dom-pan-zoom';
+```
+
+With CommonJS (`require`), the same types are available on the class's namespace, e.g. `domPanZoom.DomPanZoomOptions`. Internal helpers are typed as `private`.
+
 ### CDN
 
 ```html
