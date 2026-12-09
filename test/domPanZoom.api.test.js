@@ -357,6 +357,28 @@ describe('domPanZoom API', () => {
       expect(instance.y).toBe(y);
     });
 
+    it('an object without instant uses the second argument', () => {
+      const { content, instance } = setup({ initialZoom: 1, zoomStep: 50 });
+
+      instance.zoomIn({ step: 100 }, true);
+      expect(instance.getZoom()).toBe(2);
+      expect(isAnimated(content)).toBe(false);
+
+      instance.zoomOut({ step: 100, instant: false }, true);
+      expect(isAnimated(content)).toBe(true);
+    });
+
+    it('pan methods still accept a numeric string step', () => {
+      // Untyped callers may pass a value read from an input
+      const { content, instance } = setup({ bounds: false, initialZoom: 1 });
+      const { x } = instance;
+
+      instance.panLeft(/** @type {any} */ ('25'), true);
+
+      expect(instance.x).toBe(x - 200);
+      expect(isAnimated(content)).toBe(false);
+    });
+
     it('positional and object forms give the same result', () => {
       const a = setup({ initialZoom: 1, bounds: false }).instance;
       const b = setup({ initialZoom: 1, bounds: false }).instance;

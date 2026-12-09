@@ -320,7 +320,7 @@ export default class domPanZoom {
    */
   resolveInstant(arg) {
     if (arg && typeof arg === 'object') {
-      return arg.instant === true;
+      return Boolean(arg.instant);
     }
     return Boolean(arg);
   }
@@ -335,19 +335,25 @@ export default class domPanZoom {
    * @returns {{ step: number, instant: boolean }}
    */
   resolveStepArgs(defaultStep, step, instant) {
-    if (typeof step === 'number') {
-      return { step: step || defaultStep, instant: Boolean(instant) };
-    }
     if (typeof step === 'boolean') {
       return { step: defaultStep, instant: step };
     }
-    if (step) {
+    if (step && typeof step === 'object') {
       return {
         step: step.step || defaultStep,
-        instant: step.instant === true
+        // Without `instant` in the object, the second argument still applies
+        instant:
+          step.instant === undefined
+            ? Boolean(instant)
+            : Boolean(step.instant)
       };
     }
-    return { step: defaultStep, instant: Boolean(instant) };
+    // A number, as before. Untyped callers may pass a numeric string (e.g.
+    // from an input), which the step math coerces like before.
+    return {
+      step: /** @type {number} */ (step) || defaultStep,
+      instant: Boolean(instant)
+    };
   }
 
   /**
