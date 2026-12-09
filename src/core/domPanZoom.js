@@ -788,75 +788,25 @@ export default class domPanZoom {
   }
 
   /**
-   * Get the offset for zooming while keeping a content point fixed on screen
+   * Get the offset for adjustPositionByZoom() that keeps a content point
+   * fixed on screen.
+   *
+   * With the default transform-origin (the element's center), the content
+   * point p is drawn at layoutOffset + size / 2 + (p - size / 2) * zoom + x.
+   * Keeping that constant while the zoom changes means moving x by
+   * (size / 2 - p) * (nextZoom - zoom), so the offset is (size / 2 - p) *
+   * zoom. The layout offset and the current translation cancel out, so they
+   * are not needed (SVG elements have no offsetLeft / offsetTop anyway).
    * @private
-   */
-  getContentPointOffsetToCenter(contentX, contentY) {
-    const wrapper = this.getWrapper();
-    const container = this.getContainer();
-    const diffX = wrapper.clientWidth - container.clientWidth;
-    const diffY = wrapper.clientHeight - container.clientHeight;
-    const centerX = diffX * 0.5;
-    const centerY = diffY * 0.5;
-
-    const layoutOffset = this.getContainerLayoutOffset();
-    const pointInWrapperX = layoutOffset.x + contentX;
-    const pointInWrapperY = layoutOffset.y + contentY;
-
-    const offsetToCenter = {
-      x: (wrapper.clientWidth / 2 - pointInWrapperX) * -1,
-      y: (wrapper.clientHeight / 2 - pointInWrapperY) * -1
-    };
-
-    const offsetX = this.x - centerX - offsetToCenter.x;
-    const offsetY = this.y - centerY - offsetToCenter.y;
-
-    return {
-      x: offsetX,
-      y: offsetY
-    };
-  }
-
-  /**
-   * Untransformed position of the panZoom element in the wrapper, like
-   * offsetLeft / offsetTop. SVG elements have no offsets, so they are
-   * measured with the transform briefly removed.
-   * @private
+   * @param {number} contentX Pixels from the left of the unzoomed element
+   * @param {number} contentY Pixels from the top of the unzoomed element
    * @returns {{ x: number, y: number }}
    */
-  getContainerLayoutOffset() {
-    const container = this.getContainer();
-    if (container instanceof HTMLElement) {
-      return { x: container.offsetLeft, y: container.offsetTop };
-    }
-
-    const wrapper = this.getWrapper();
-    const { transform, transition } = container.style;
-
-    // Without a transition, removing and restoring the transform is not
-    // animated
-    container.style.transition = 'none';
-    container.style.transform = 'none';
-    const containerRect = container.getBoundingClientRect();
-    const wrapperRect = wrapper.getBoundingClientRect();
-    container.style.transform = transform;
-
-    // Apply the restored transform before the transition comes back, so it
-    // does not animate from 'none'
-    container.getBoundingClientRect();
-    container.style.transition = transition;
-
+  getContentPointOffsetToCenter(contentX, contentY) {
+    const { width, height } = this.getContainerSize();
     return {
-      x:
-        containerRect.left -
-        wrapperRect.left -
-        wrapper.clientLeft +
-        wrapper.scrollLeft,
-      y:
-        containerRect.top -
-        wrapperRect.top -
-        wrapper.clientTop +
-        wrapper.scrollTop
+      x: (width / 2 - contentX) * this.zoom,
+      y: (height / 2 - contentY) * this.zoom
     };
   }
 
@@ -1411,7 +1361,7 @@ export default class domPanZoom {
       this.options.wrapperElement instanceof Element
     ) {
       // The library only uses APIs that HTML and SVG elements share (style,
-      // clientWidth / clientHeight), see getContainerLayoutOffset()
+      // clientWidth / clientHeight)
       /**
        * @private
        * @type {HTMLElement | SVGElement}
@@ -1456,7 +1406,7 @@ export default class domPanZoom {
       this.options.panZoomElement instanceof Element
     ) {
       // The library only uses APIs that HTML and SVG elements share (style,
-      // clientWidth / clientHeight), see getContainerLayoutOffset()
+      // clientWidth / clientHeight)
       /**
        * @private
        * @type {HTMLElement | SVGElement}

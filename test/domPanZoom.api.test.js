@@ -197,37 +197,80 @@ describe('domPanZoom API', () => {
     expect(instance.getZoom()).toBe(0.5);
   });
 
-  it('zoomToAt changes zoom while updating the transform', () => {
-    const { content, instance } = setup({ initialZoom: 1 });
+  // Where a content point is drawn, relative to the panZoom element's layout
+  // position, with the default transform-origin (the element's center)
+  function screenPoint(instance, element, point) {
+    const width = element.clientWidth;
+    const height = element.clientHeight;
+    return {
+      x: width / 2 + (point.x - width / 2) * instance.zoom + instance.x,
+      y: height / 2 + (point.y - height / 2) * instance.zoom + instance.y
+    };
+  }
 
-    const before = getTransform(content);
-    instance.zoomToAt(2, { x: 100, y: 50 }, true);
-    const after = getTransform(content);
+  it('zoomToAt keeps the content point fixed on screen', () => {
+    // Content is 800x400
+    const { content, instance } = setup({ initialZoom: 1, bounds: false });
+    const cases = [
+      { from: 1, panTo: null, zoom: 2, point: { x: 100, y: 50 } },
+      { from: 1.5, panTo: null, zoom: 4, point: { x: 200, y: 150 } },
+      { from: 1.5, panTo: [40, 60], zoom: 4, point: { x: 200, y: 150 } },
+      { from: 3, panTo: [70, 20], zoom: 1.2, point: { x: 650, y: 380 } },
+      { from: 2, panTo: [30, 30], zoom: 2.5, point: { x: 400, y: 200 } }
+    ];
 
-    expect(instance.getZoom()).toBe(2);
-    expect(after.scaleX).toBe(2);
-    expect(after.translateX).not.toBe(before.translateX);
-    expect(after.translateY).not.toBe(before.translateY);
+    for (const { from, panTo, zoom, point } of cases) {
+      instance.zoomTo(from, true);
+      if (panTo) {
+        instance.panTo(panTo[0], panTo[1], true);
+      }
+      const before = screenPoint(instance, content, point);
+
+      instance.zoomToAt(zoom, point, true);
+
+      expect(instance.getZoom()).toBe(zoom);
+      const after = screenPoint(instance, content, point);
+      expect(after.x).toBeCloseTo(before.x, 6);
+      expect(after.y).toBeCloseTo(before.y, 6);
+    }
+  });
+
+  it('zoomToAt with percent coordinates keeps the same point fixed', () => {
+    const { content, instance } = setup({ initialZoom: 1.5, bounds: false });
+    instance.panTo(40, 60, true);
+    const point = { x: 200, y: 150 };
+    const before = screenPoint(instance, content, point);
+
+    // 200 / 800 = 25%, 150 / 400 = 37.5%
+    instance.zoomToAt(3, { x: 25, y: 37.5, percent: true }, true);
+
+    const after = screenPoint(instance, content, point);
+    expect(after.x).toBeCloseTo(before.x, 6);
+    expect(after.y).toBeCloseTo(before.y, 6);
+  });
+
+  it('zoomToAt does not depend on the panZoom element position', () => {
+    const atOrigin = setup({ initialZoom: 1.5 });
+    const offset = setup({ initialZoom: 1.5 });
+    Object.defineProperty(offset.content, 'offsetLeft', { value: 30 });
+    Object.defineProperty(offset.content, 'offsetTop', { value: 20 });
+
+    atOrigin.instance.zoomToAt(2, { x: 100, y: 50 }, true);
+    offset.instance.zoomToAt(2, { x: 100, y: 50 }, true);
+
+    expect(offset.instance.getPosition()).toEqual(
+      atOrigin.instance.getPosition()
+    );
   });
 
   it('zoomToAt works with an SVG panZoom element, which has no offsetLeft', () => {
-    // HTML reference: panZoom element at 30 / 20 inside the wrapper
     const html = setup({ initialZoom: 1 });
-    Object.defineProperty(html.content, 'offsetLeft', { value: 30 });
-    Object.defineProperty(html.content, 'offsetTop', { value: 20 });
     html.instance.zoomToAt(2, { x: 100, y: 50 }, true);
 
     const wrapper = document.createElement('div');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     setLayoutSize(wrapper, 800, 400);
     setLayoutSize(svg, 800, 400);
-    wrapper.getBoundingClientRect = () => new DOMRect(100, 50, 800, 400);
-    // Only the untransformed rect is at 30 / 20; the transform must be off
-    // while measuring
-    svg.getBoundingClientRect = () =>
-      svg.style.transform === 'none'
-        ? new DOMRect(130, 70, 800, 400)
-        : new DOMRect(999, 999, 800, 400);
     wrapper.appendChild(svg);
     document.body.appendChild(wrapper);
 
@@ -245,7 +288,6 @@ describe('domPanZoom API', () => {
       }
     });
 
-    svg.style.transition = 'transform 400ms';
     instance.zoomToAt(2, { x: 100, y: 50 }, true);
 
     expect(instance.getPosition()).toEqual(html.instance.getPosition());
