@@ -2,7 +2,9 @@ import domPanZoom from 'dom-pan-zoom';
 import type {
   DomPanZoomOptions,
   DomPanZoomPanBounds,
-  DomPanZoomPosition
+  DomPanZoomPosition,
+  DomPanZoomStepOptions,
+  DomPanZoomTransitionOptions
 } from 'dom-pan-zoom';
 
 const options: DomPanZoomOptions = {
@@ -38,6 +40,14 @@ const chained: domPanZoom = instance
   .reset()
   .reset(true)
   .reset({ zoom: 2, panX: 10, panY: 20, center: false, instant: true })
+  .zoomIn({ step: 20, instant: true })
+  .zoomOut({ instant: true })
+  .panLeft({ step: 10 })
+  .panDown({})
+  .zoomTo(2, { instant: true })
+  .zoomToAt(2, { x: 10, y: 10 }, { instant: false })
+  .panTo(50, 50, { instant: true })
+  .center({ instant: true })
   .resize()
   .destroy()
   .init();
@@ -61,6 +71,16 @@ new domPanZoom({ wrapperElement: 'a', panZoomElement: 'b', bounds: 'fill' });
 
 // @ts-expect-error zoom levels are numbers, 'cover' or 'contain'
 instance.zoomTo('2');
+
+const stepOptions: DomPanZoomStepOptions = { step: 5 };
+const transitionOptions: DomPanZoomTransitionOptions = { instant: true };
+instance.panUp(stepOptions).zoomTo('contain', transitionOptions);
+
+// @ts-expect-error step must be a number
+instance.zoomIn({ step: '20' });
+
+// @ts-expect-error instant must be a boolean
+instance.panTo(50, 50, { instant: 'yes' });
 
 // @ts-expect-error internal helpers are private
 instance.setPosition(true);

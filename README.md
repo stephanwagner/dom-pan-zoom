@@ -124,12 +124,12 @@ You can use the following methods:
 
 | Setters |  |
 | --- | --- |
-| `.panLeft()`<br>`.panRight()`<br>`.panUp()`<br>`.panDown()` | Pan a specific direction. You can pass a number to pan a specific amount (in percent). Pass `true` as first or second argument to pan instantly, e.g. `.panLeft(50)`, `.panRight(true)`, `.panUp(30, true)` |
-| `.panTo(x, y)` | Pan to a specific position. The `x` and `y` values are in percent, so `.panTo(50, 50)` will pan to the center. Pass `true` as third argument to pan instantly, e.g. `.panTo(50, 50, true)`
-| `.center()` | Pan to centered position. Pass `true` to center instantly, e.g. `.center(true)` |
-| `.zoomIn()`<br>`.zoomOut()` | Zoom in and out. You can pass a number to zoom a specific amount (in percent). Pass `true` as first or second argument to zoom instantly, e.g. `.zoomIn(20)`, `.zoomIn(true)`, `.zoomIn(50, true)` |
-| `.zoomTo(2)` | Zoom to a specific zoom level. Pass `true` as a second argument to zoom instantly, e.g. `.zoomTo(2, true)` |
-| `.zoomToAt(2, { x: 100, y: 50 })` | Zoom to a level while keeping a content point fixed. Pass `{ x, y, percent: true }` for percent coordinates. Pass `true` as third argument to zoom instantly |
+| `.panLeft()`<br>`.panRight()`<br>`.panUp()`<br>`.panDown()` | Pan a specific direction. You can pass a number to pan a specific amount (in percent). Pass `true` as first or second argument to pan instantly, or an options object with `step` and `instant`, e.g. `.panLeft(50)`, `.panRight(true)`, `.panUp(30, true)`, `.panDown({ step: 30, instant: true })` |
+| `.panTo(x, y)` | Pan to a specific position. The `x` and `y` values are in percent, so `.panTo(50, 50)` will pan to the center. Pass `true` or `{ instant: true }` as third argument to pan instantly, e.g. `.panTo(50, 50, true)` |
+| `.center()` | Pan to centered position. Pass `true` or `{ instant: true }` to center instantly, e.g. `.center(true)` |
+| `.zoomIn()`<br>`.zoomOut()` | Zoom in and out. You can pass a number to zoom a specific amount (in percent). Pass `true` as first or second argument to zoom instantly, or an options object with `step` and `instant`, e.g. `.zoomIn(20)`, `.zoomIn(true)`, `.zoomIn(50, true)`, `.zoomOut({ step: 50, instant: true })` |
+| `.zoomTo(2)` | Zoom to a specific zoom level. Pass `true` or `{ instant: true }` as a second argument to zoom instantly, e.g. `.zoomTo(2, true)` |
+| `.zoomToAt(2, { x: 100, y: 50 })` | Zoom to a level while keeping a content point fixed. Pass `{ x, y, percent: true }` for percent coordinates. Pass `true` or `{ instant: true }` as third argument to zoom instantly |
 | `.reset()` | Reset to the initial zoom and pan. Pass `true` for instant reset, or an options object with `zoom`, `panX`, `panY`, `center`, and `instant` |
 | `.resize()` | Recalculate bounds after the wrapper or panZoom element changes size |
 | `.destroy()` | Remove all event listeners. Call before creating a new instance on the same wrapper and panZoom element |

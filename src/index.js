@@ -8,6 +8,8 @@ import domPanZoom from './core/domPanZoom.js';
 /** @typedef {import('./core/domPanZoom.js').DomPanZoomPanBounds} DomPanZoomPanBounds */
 /** @typedef {import('./core/domPanZoom.js').DomPanZoomPoint} DomPanZoomPoint */
 /** @typedef {import('./core/domPanZoom.js').DomPanZoomResetOptions} DomPanZoomResetOptions */
+/** @typedef {import('./core/domPanZoom.js').DomPanZoomTransitionOptions} DomPanZoomTransitionOptions */
+/** @typedef {import('./core/domPanZoom.js').DomPanZoomStepOptions} DomPanZoomStepOptions */
 /** @typedef {import('./core/domPanZoom.js').DomPanZoomEventCallback} DomPanZoomEventCallback */
 
 export default domPanZoom;

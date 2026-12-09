@@ -271,6 +271,82 @@ describe('domPanZoom API', () => {
     expect(instance.getZoom()).toBe(1);
   });
 
+  describe('options-object signatures', () => {
+    const isAnimated = (element) =>
+      element.style.transition.startsWith('transform');
+
+    it('zoomIn and zoomOut accept { step, instant }', () => {
+      const { content, instance } = setup({ initialZoom: 1, zoomStep: 50 });
+
+      instance.zoomIn({ step: 100, instant: true });
+      expect(instance.getZoom()).toBe(2);
+      expect(isAnimated(content)).toBe(false);
+
+      instance.zoomOut({ step: 100 });
+      expect(instance.getZoom()).toBe(1);
+      expect(isAnimated(content)).toBe(true);
+
+      // Without step, the zoomStep option applies
+      instance.zoomIn({ instant: true });
+      expect(instance.getZoom()).toBe(1.5);
+      expect(isAnimated(content)).toBe(false);
+    });
+
+    it('pan methods accept { step, instant }', () => {
+      // Wrapper and content are both 800x400
+      const { content, instance } = setup({
+        bounds: false,
+        initialZoom: 1,
+        panStep: 10
+      });
+      const { x, y } = instance;
+
+      instance.panLeft({ step: 25, instant: true });
+      expect(instance.x).toBe(x - 200);
+      expect(isAnimated(content)).toBe(false);
+
+      instance.panRight({ step: 25 });
+      expect(instance.x).toBe(x);
+      expect(isAnimated(content)).toBe(true);
+
+      instance.panUp({ instant: true });
+      expect(instance.y).toBe(y - 40);
+      instance.panDown({ step: 10, instant: true });
+      expect(instance.y).toBe(y);
+    });
+
+    it('positional and object forms give the same result', () => {
+      const a = setup({ initialZoom: 1, bounds: false }).instance;
+      const b = setup({ initialZoom: 1, bounds: false }).instance;
+
+      a.zoomIn(20, true).panLeft(15, true).panDown(true);
+      b.zoomIn({ step: 20, instant: true })
+        .panLeft({ step: 15, instant: true })
+        .panDown({ instant: true });
+
+      expect(b.getPosition()).toEqual(a.getPosition());
+    });
+
+    it('zoomTo, zoomToAt, panTo and center accept { instant }', () => {
+      const { content, instance } = setup({ initialZoom: 1 });
+      const calls = [
+        (options) => instance.zoomTo(2, options),
+        (options) => instance.zoomToAt(3, { x: 10, y: 10 }, options),
+        (options) => instance.panTo(20, 30, options),
+        (options) => instance.center(options)
+      ];
+
+      for (const call of calls) {
+        call({ instant: true });
+        expect(isAnimated(content)).toBe(false);
+        call({ instant: false });
+        expect(isAnimated(content)).toBe(true);
+        call({});
+        expect(isAnimated(content)).toBe(true);
+      }
+    });
+  });
+
   describe('constructor validation', () => {
     it('throws when called without options', () => {
       expect(() => new domPanZoom()).toThrow(

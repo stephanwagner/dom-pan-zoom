@@ -46,6 +46,22 @@ import {
  */
 
 /**
+ * Options for methods that animate a single change: `zoomTo()`,
+ * `zoomToAt()`, `panTo()` and `center()`.
+ * @typedef {object} DomPanZoomTransitionOptions
+ * @property {boolean} [instant=false] Skip the transition.
+ */
+
+/**
+ * Options for the step methods: `zoomIn()`, `zoomOut()`, `panLeft()`,
+ * `panRight()`, `panUp()` and `panDown()`.
+ * @typedef {object} DomPanZoomStepOptions
+ * @property {number} [step] Step in percent. Defaults to the `zoomStep` or
+ *   `panStep` option.
+ * @property {boolean} [instant=false] Skip the transition.
+ */
+
+/**
  * Point in the unzoomed panZoom element, see {@link domPanZoom#zoomToAt}.
  * @typedef {object} DomPanZoomPoint
  * @property {number} x Horizontal coordinate, in pixels or percent.
@@ -293,6 +309,45 @@ export default class domPanZoom {
       return requirement(ev);
     }
     return ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey;
+  }
+
+  /**
+   * Read `instant` from a boolean or a {@link DomPanZoomTransitionOptions}
+   * object
+   * @private
+   * @param {boolean | DomPanZoomTransitionOptions} [arg]
+   * @returns {boolean}
+   */
+  resolveInstant(arg) {
+    if (arg && typeof arg === 'object') {
+      return arg.instant === true;
+    }
+    return Boolean(arg);
+  }
+
+  /**
+   * Normalize the step method arguments: `(step, instant)`, `(instant)` or
+   * `({ step, instant })`
+   * @private
+   * @param {number} defaultStep The `zoomStep` or `panStep` option
+   * @param {number | boolean | DomPanZoomStepOptions} [step]
+   * @param {boolean} [instant]
+   * @returns {{ step: number, instant: boolean }}
+   */
+  resolveStepArgs(defaultStep, step, instant) {
+    if (typeof step === 'number') {
+      return { step: step || defaultStep, instant: Boolean(instant) };
+    }
+    if (typeof step === 'boolean') {
+      return { step: defaultStep, instant: step };
+    }
+    if (step) {
+      return {
+        step: step.step || defaultStep,
+        instant: step.instant === true
+      };
+    }
+    return { step: defaultStep, instant: Boolean(instant) };
   }
 
   /**
@@ -1019,10 +1074,13 @@ export default class domPanZoom {
   /**
    * Zoom to a level, keeping the center of the wrapper fixed.
    * @param {DomPanZoomZoom} zoom Target zoom, clamped to the zoom limits.
-   * @param {boolean} [instant=false] Skip the transition.
+   * @param {boolean | DomPanZoomTransitionOptions} [options] `true` or
+   *   `{ instant: true }` to skip the transition.
    * @returns {this}
    */
-  zoomTo(zoom, instant) {
+  zoomTo(zoom, options) {
+    const instant = this.resolveInstant(options);
+
     // Sanitize zoom
     const nextZoom = this.sanitizeZoom(zoom);
 
@@ -1045,10 +1103,12 @@ export default class domPanZoom {
    * Zoom to a level while keeping a point of the content fixed on screen.
    * @param {DomPanZoomZoom} zoom Target zoom, clamped to the zoom limits.
    * @param {DomPanZoomPoint} point Point in the unzoomed panZoom element.
-   * @param {boolean} [instant=false] Skip the transition.
+   * @param {boolean | DomPanZoomTransitionOptions} [options] `true` or
+   *   `{ instant: true }` to skip the transition.
    * @returns {this}
    */
-  zoomToAt(zoom, point, instant) {
+  zoomToAt(zoom, point, options) {
+    const instant = this.resolveInstant(options);
     const nextZoom = this.sanitizeZoom(zoom);
 
     const container = this.getContainer();
@@ -1073,8 +1133,9 @@ export default class domPanZoom {
 
   /**
    * Zoom in by a percentage of the current zoom.
-   * @param {number | boolean} [step=options.zoomStep] Step in percent. Pass a
-   *   boolean here instead to use the default step and set `instant`.
+   * @param {number | boolean | DomPanZoomStepOptions} [step=options.zoomStep]
+   *   Step in percent, or `{ step, instant }`. Pass a boolean here instead to
+   *   use the default step and set `instant`.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -1084,8 +1145,9 @@ export default class domPanZoom {
 
   /**
    * Zoom out by a percentage of the current zoom.
-   * @param {number | boolean} [step=options.zoomStep] Step in percent. Pass a
-   *   boolean here instead to use the default step and set `instant`.
+   * @param {number | boolean | DomPanZoomStepOptions} [step=options.zoomStep]
+   *   Step in percent, or `{ step, instant }`. Pass a boolean here instead to
+   *   use the default step and set `instant`.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -1097,13 +1159,12 @@ export default class domPanZoom {
    * Zoom in or out
    * @private
    */
-  zoomInOut(step, instant, direction) {
-    // Step is an optional attribute
-    if (step === true || step === false) {
-      instant = step;
-      step = null;
-    }
-    step = step || this.options.zoomStep;
+  zoomInOut(stepArg, instantArg, direction) {
+    const { step, instant } = this.resolveStepArgs(
+      this.options.zoomStep,
+      stepArg,
+      instantArg
+    );
 
     // Calculate nextZoom
     const currentZoom = this.zoom;
@@ -1149,13 +1210,14 @@ export default class domPanZoom {
 
   /**
    * Center the panZoom element within the wrapper.
-   * @param {boolean} [instant=false] Skip the transition.
+   * @param {boolean | DomPanZoomTransitionOptions} [options] `true` or
+   *   `{ instant: true }` to skip the transition.
    * @param {boolean} [ignorePosition=false] Internal: update `x` and `y`
    *   without applying the position.
    * @returns {this}
    */
-  center(instant, ignorePosition) {
-    return this.panTo(50, 50, instant, ignorePosition);
+  center(options, ignorePosition) {
+    return this.panTo(50, 50, options, ignorePosition);
   }
 
   /**
@@ -1203,12 +1265,14 @@ export default class domPanZoom {
    * Pan so the given point of the content is at the center of the wrapper.
    * @param {number} x Horizontal position in percent (50 is the center).
    * @param {number} y Vertical position in percent (50 is the center).
-   * @param {boolean} [instant=false] Skip the transition.
+   * @param {boolean | DomPanZoomTransitionOptions} [options] `true` or
+   *   `{ instant: true }` to skip the transition.
    * @param {boolean} [ignorePosition=false] Internal: update `x` and `y`
    *   without applying the position.
    * @returns {this}
    */
-  panTo(x, y, instant, ignorePosition) {
+  panTo(x, y, options, ignorePosition) {
+    const instant = this.resolveInstant(options);
     const wrapper = this.getWrapper();
     const container = this.getContainer();
 
@@ -1237,8 +1301,9 @@ export default class domPanZoom {
 
   /**
    * Pan left by a percentage of the panZoom element's width.
-   * @param {number | boolean} [step=options.panStep] Step in percent. Pass a
-   *   boolean here instead to use the default step and set `instant`.
+   * @param {number | boolean | DomPanZoomStepOptions} [step=options.panStep]
+   *   Step in percent, or `{ step, instant }`. Pass a boolean here instead to
+   *   use the default step and set `instant`.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -1248,8 +1313,9 @@ export default class domPanZoom {
 
   /**
    * Pan right by a percentage of the panZoom element's width.
-   * @param {number | boolean} [step=options.panStep] Step in percent. Pass a
-   *   boolean here instead to use the default step and set `instant`.
+   * @param {number | boolean | DomPanZoomStepOptions} [step=options.panStep]
+   *   Step in percent, or `{ step, instant }`. Pass a boolean here instead to
+   *   use the default step and set `instant`.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -1259,8 +1325,9 @@ export default class domPanZoom {
 
   /**
    * Pan up by a percentage of the panZoom element's height.
-   * @param {number | boolean} [step=options.panStep] Step in percent. Pass a
-   *   boolean here instead to use the default step and set `instant`.
+   * @param {number | boolean | DomPanZoomStepOptions} [step=options.panStep]
+   *   Step in percent, or `{ step, instant }`. Pass a boolean here instead to
+   *   use the default step and set `instant`.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -1270,8 +1337,9 @@ export default class domPanZoom {
 
   /**
    * Pan down by a percentage of the panZoom element's height.
-   * @param {number | boolean} [step=options.panStep] Step in percent. Pass a
-   *   boolean here instead to use the default step and set `instant`.
+   * @param {number | boolean | DomPanZoomStepOptions} [step=options.panStep]
+   *   Step in percent, or `{ step, instant }`. Pass a boolean here instead to
+   *   use the default step and set `instant`.
    * @param {boolean} [instant=false] Skip the transition.
    * @returns {this}
    */
@@ -1283,12 +1351,12 @@ export default class domPanZoom {
    * Pan in a direction, used by panLeft / panRight / panUp / panDown
    * @private
    */
-  pan(step, instant, direction) {
-    if (step === true || step === false) {
-      instant = step;
-      step = null;
-    }
-    step = step || this.options.panStep;
+  pan(stepArg, instantArg, direction) {
+    const { step, instant } = this.resolveStepArgs(
+      this.options.panStep,
+      stepArg,
+      instantArg
+    );
 
     const container = this.getContainer();
     const panWidth = ((container.clientWidth * step) / 100) * this.zoom;
