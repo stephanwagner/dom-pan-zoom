@@ -38,13 +38,16 @@ Document `mousemove` / `touchmove` / `mouseup` / `touchend` / `touchcancel` are 
 
 `init()` returns early while `this._initialized` is set, so calling it twice no longer stacks listeners. `destroy()` clears the flag (replacing `_destroyed`), so `init()` after `destroy()` re-initializes the same instance. Constructing a second instance on the same elements without `destroy()` is still not detected; the README documents calling `destroy()` first.
 
-### 7. Standardize overloaded method signatures
+### 7. Standardize overloaded method signatures — DONE (additive)
 
-Patterns like `zoomIn(true)`, `reset({ zoom: 2 })`, `panLeft(50, true)` are flexible but easy to misuse. Consider options objects consistently before a 1.0 API freeze:
+Every setter that takes `instant` now also accepts an options object, like `reset()` already did: `zoomIn()` / `zoomOut()` and `panLeft()` / `panRight()` / `panUp()` / `panDown()` take `{ step, instant }` (`DomPanZoomStepOptions`), and `zoomTo()`, `zoomToAt()`, `panTo()` and `center()` take `{ instant }` (`DomPanZoomTransitionOptions`) in place of the boolean. Both types are exported for ESM and CommonJS consumers. Two private helpers, `resolveStepArgs()` and `resolveInstant()`, normalize the arguments, so `zoomInOut()` and `pan()` no longer reassign their parameters.
 
 ```javascript
 zoomIn({ step: 50, instant: true })
+panTo(20, 80, { instant: true })
 ```
+
+The positional forms (`zoomIn(true)`, `panLeft(50, true)`, `zoomTo(2, true)`) still work, because dropping them would be the "options object only" break listed under out of scope. A step of `0` still falls back to the default step, as before.
 
 ### 8. Use strict equality — DONE
 
@@ -115,7 +118,8 @@ The class stays `domPanZoom` because it is the package's public name and the UMD
 7. Guard against double `init()` (#6) — DONE
 8. `preferPageScroll` removal (#11), class naming note (#13), callback `call()` (#15) — DONE
 9. Shipped `.d.ts` (#12) — DONE
-10. Remaining: options-object signatures (#7), transform string (#14)
+10. Options-object signatures (#7) — DONE
+11. Remaining: transform string (#14)
 
 ---
 

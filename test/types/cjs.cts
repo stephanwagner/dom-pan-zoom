@@ -12,6 +12,9 @@ const options: domPanZoom.DomPanZoomOptions = {
 const instance = new domPanZoom(options);
 const chained: domPanZoom = instance.zoomIn(true).panTo(50, 50);
 const bounds: domPanZoom.DomPanZoomPanBounds | null = instance.getPanBounds();
+const stepOptions: domPanZoom.DomPanZoomStepOptions = { step: 20, instant: true };
+const transitionOptions: domPanZoom.DomPanZoomTransitionOptions = { instant: true };
+instance.zoomOut(stepOptions).center(transitionOptions);
 
 // Callbacks type this as the CommonJS class too
 const callback: domPanZoom.DomPanZoomEventCallback = function () {

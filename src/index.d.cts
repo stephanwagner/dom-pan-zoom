@@ -24,6 +24,8 @@ declare namespace domPanZoom {
   export type DomPanZoomPanBounds = core.DomPanZoomPanBounds;
   export type DomPanZoomPoint = core.DomPanZoomPoint;
   export type DomPanZoomResetOptions = core.DomPanZoomResetOptions;
+  export type DomPanZoomTransitionOptions = core.DomPanZoomTransitionOptions;
+  export type DomPanZoomStepOptions = core.DomPanZoomStepOptions;
   export type DomPanZoomEventCallback = core.DomPanZoomEventCallback;
 }
 
