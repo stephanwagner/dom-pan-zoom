@@ -874,17 +874,9 @@ export default class domPanZoom {
       );
     }
 
-    // Set position
-    this.getContainer().style.transform =
-      'matrix(' +
-      this.zoom +
-      ', 0, 0, ' +
-      this.zoom +
-      ', ' +
-      this.x +
-      ', ' +
-      this.y +
-      ')';
+    // Set position. matrix(z, 0, 0, z, x, y) equals translate(x, y) scale(z);
+    // the matrix form is kept because consumers may parse it.
+    this.getContainer().style.transform = `matrix(${this.zoom}, 0, 0, ${this.zoom}, ${this.x}, ${this.y})`;
 
     // Trigger event
     this.fireEvent('onChange', this.getPosition());
@@ -1434,7 +1426,7 @@ export default class domPanZoom {
    */
   transition(enabled) {
     this.getContainer().style.transition = enabled
-      ? 'transform ' + this.options.transitionSpeed + 'ms'
+      ? `transform ${this.options.transitionSpeed}ms`
       : null;
   }
 }
