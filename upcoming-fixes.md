@@ -85,9 +85,9 @@ TypeScript 7 was tried first and dropped: its JS declaration emit produced an in
 
 The class stays `domPanZoom` because it is the package's public name and the UMD global. The class JSDoc and the README usage section now say so. The rename itself is still out of scope (see below).
 
-### 14. Transform string building
+### 14. Transform string building — DONE
 
-`matrix(...)` via string concat works. Could use `translate() scale()` or template literals; optional `will-change: transform` if jank appears on large content.
+`setPosition()` and `transition()` now build their strings with template literals instead of `+` concatenation. The transform stays `matrix(zoom, 0, 0, zoom, x, y)` rather than `translate() scale()`: both render the same, and consumers (and `test/helpers.js`) may parse the matrix form. `will-change: transform` was not added, since no jank has been reported; it can be revisited if large content stutters.
 
 ### 15. Cache event callback bindings — DONE
 
@@ -99,7 +99,7 @@ The class stays `domPanZoom` because it is the package's public name and the UMD
 
 | Change | Why it matters |
 |--------|----------------|
-| `destroy()` + stored `_handlers` | Required lifecycle for re-init on same DOM (tester, SPAs) |
+| `destroy()` (listeners now removed via `AbortController`, see #5) | Required lifecycle for re-init on same DOM (tester, SPAs) |
 | Test for re-init / `zoomEnabled` | Regression coverage for stacked listeners |
 | `let` in `zoomInOut` | Fixed `zoomOut()` crash |
 | `mouseWheelRequiresKey` as `boolean \| function` | Extensible without forking (svgMap key UI) |
@@ -119,7 +119,7 @@ The class stays `domPanZoom` because it is the package's public name and the UMD
 8. `preferPageScroll` removal (#11), class naming note (#13), callback `call()` (#15) — DONE
 9. Shipped `.d.ts` (#12) — DONE
 10. Options-object signatures (#7) — DONE
-11. Remaining: transform string (#14)
+11. Transform string (#14) — DONE
 
 ---
 
